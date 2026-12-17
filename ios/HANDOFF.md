@@ -7,7 +7,19 @@ Branch: `feature/toast-test-ios`. The Lovable web app at the repo root is untouc
 - `ios/project.yml` (XcodeGen; the FillSign Supabase URL and publishable key are embedded and public).
 - The app's SwiftUI layer is written but **has never been compiled**: App, DesignSystem, Persistence (SwiftData + POSStore), Networking (SupabaseClient, SyncService), Printing (AirPrint, TCP 9100, BLE, PDF), Features: Login, Shell, Order, Payment, Checks, Drawer, Reports, Training, Admin (AdminView.swift, MenuAdmin.swift).
 
-## Remaining (in order)
+## Progress since the first handoff
+1. Done: ImportExportView, EmployeesAdminView, TrainingAdminView, CloudSyncView, PrintersView (Features/Admin, Features/Printers).
+2. Done: original app icon (`scripts/make_icon.py`) and AccentColor.
+3. Done (written, not yet run): `ToastTestTests/POSStoreTests.swift`, `ToastTestUITests/CheckoutFlowUITests.swift`.
+4. Written: `.github/workflows/ios.yml`. **Blocked:** GitHub refused to start the macOS job ("recent account payments have failed or your spending limit needs to be increased"). The SwiftUI layer is still uncompiled; expect compile fixes on the first real run.
+5. Done: `toast_test` schema, RLS and RPCs applied to FillSign (`supabase/migrations/20261217000000_toast_test_schema.sql`), verified with a rolled-back SQL test; edge function `toast-test-toast-menu` deployed (needs Toast secrets).
+6. Done: `ios/README.md`. Screenshots come from the UI-test run (exported in CI), so they are pending with item 4.
+
+## Next
+- Restore GitHub Actions billing (or run `xcodegen && xcodebuild` on a Mac), then fix compile errors until the workflow is green.
+- Download the `ToastTest-ipa` and `test-results-and-logs` artifacts; add screenshots to the README.
+
+## Original task list
 1. Write the missing views referenced from AdminView/MainShell (the build fails until these exist): `ImportExportView` (JSON/CSV fileImporter and share export, Toast Menus JSON file import, plus the Toast cloud fetch via `SyncService.fetchToastMenu`, restore demo menu), `EmployeesAdminView` (CRUD, PIN, role, permissions, per-employee training stats and shift history), `TrainingAdminView` (scenario builder that reuses `ModifierSheet` → `ExpectedLine.from`, difficulty, timed, assignment, performance review, resets for training/sales/drawers with confirmation and manager approval), `CloudSyncView` (sign in/up, create/select business, add member, sync now/status), `PrintersView` (add AirPrint/network/BLE, Bonjour and BLE discovery, paper width, test connection, test print, default/auto-print/kick drawer, documented limits).
 2. App icon: an ORIGINAL 1024 px PNG in `ToastTest/Resources/Assets.xcassets/AppIcon.appiconset` plus Contents.json, and an AccentColor colorset (#F26722). Don't use the attached Toast logo; it's Toast's trademark.
 3. `ToastTestTests` (SwiftData persistence, offline round-trip, outbox dedupe, reset isolation, manager auth via POSStore) and `ToastTestUITests` (full flow: PIN 1111 → start.takeOut → category.Iced Coffee → tile.Iced Vanilla Latte → size.16 oz → opt.Oat Milk → opt.Extra Espresso Shot → qty.plus → modifier.done → [iPhone: viewCheck] → ticket.pay → cash.quick.2000 → cash.tender → assert change.due → receipt.preview → complete.newOrder → nav.checks → checks.tab Closed → check.row.1). Launch arg `-UITestReset` gives an in-memory store.

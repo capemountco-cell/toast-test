@@ -71,7 +71,7 @@ struct TrainingAdminView: View {
                 if !common.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Most common mistakes").font(.subheadline.bold())
-                        ForEach(common, id: \.0) { Text("• \($0.0) (\($0.1))").font(.caption) }
+                        ForEach(common.map { "• \($0.0) (\($0.1))" }, id: \.self) { Text($0).font(.caption) }
                     }
                 }
             }

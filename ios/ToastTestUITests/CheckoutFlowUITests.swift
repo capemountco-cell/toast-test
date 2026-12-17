@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// End-to-end register flow on whatever simulator runs it (CI runs an iPhone and an iPad).
 /// `-UITestReset` gives the app a fresh in-memory store seeded with the demo menu and staff.
