@@ -287,6 +287,15 @@ final class PaymentTests: XCTestCase {
         XCTAssertEqual(o.tipTotal.cents, 100)
     }
 
+    func testCashPortionForSplit() throws {
+        var o = try makeOrder() // 7.50
+        let half = PricingEngine.evenSplit(o.balanceDue, ways: 2)[0] // 3.75
+        let p = try OrderEngine.payCash(tendered: Money(dollars: 5), portion: half, on: &o)
+        XCTAssertEqual(p.amount.cents, 375)
+        XCTAssertEqual(p.change.cents, 125)
+        XCTAssertEqual(o.balanceDue.cents, 375)
+    }
+
     func testQuickTenders() {
         XCTAssertEqual(CashMath.quickTenders(for: Money(cents: 750)).map(\.cents), [750, 800, 1000, 2000, 5000, 10000])
         XCTAssertEqual(CashMath.quickTenders(for: Money(cents: 2000)).map(\.cents), [2000, 5000, 10000])
@@ -498,7 +507,9 @@ final class AuthTests: XCTestCase {
 final class TrainingTests: XCTestCase {
     func testBuiltInScenariosAreValid() {
         let scenarios = DemoData.scenarios()
-        XCTAssertEqual(scenarios.count, 8)
+        XCTAssertEqual(scenarios.count, 9)
+        let fix = scenarios.first { $0.id == "scn.fix-order" }!
+        XCTAssertEqual(try fix.startingLines.map { try $0.makeLine(in: Fixture.menu).name }, ["Latte", "Blueberry Muffin"])
         for s in scenarios {
             XCTAssertFalse(s.expectedLines.isEmpty, s.title)
             XCTAssertEqual(s.validate(against: Fixture.menu), [], s.title)
@@ -683,5 +694,16 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(box.due(at: now.addingTimeInterval(9)).isEmpty)
         for _ in 0..<20 { box.markFailed(box.pending, at: now) }
         XCTAssertEqual(box.due(at: now.addingTimeInterval(900)).count, 1)
+    }
+}
+
+final class ReportReceiptTests: XCTestCase {
+    func testReportFormatting() {
+        let now = Date()
+        let r = ReportBuilder.endOfDay(orders: [], shifts: [], from: now.addingTimeInterval(-86400), to: now)
+        let text = ReceiptTextRenderer.render(ReportReceipt.build(r, settings: BusinessSettings(), generatedBy: "Alex"), columns: 48)
+        for needle in ["End of Day Report", "Gross Sales", "Net Sales", "Expected Closing", "Not counted", "TRAINING REPORT"] {
+            XCTAssertTrue(text.contains(needle), needle)
+        }
     }
 }

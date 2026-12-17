@@ -62,6 +62,16 @@ public struct ExpectedLine: Hashable, Codable, Sendable, Identifiable {
                             quantity: selection.quantity)
     }
 
+    /// Rebuilds a real order line for this expectation (used to pre-fill correction drills).
+    public func makeLine(in menu: MenuConfig) throws -> OrderLine {
+        guard let item = menu.item(menuItemId) else { throw POSError.lineNotFound }
+        var sel = ItemSelection(menuItemId: item.id, sizeId: sizeId ?? menu.resolvedSizes(for: item)?.defaultSizeId, quantity: quantity)
+        for oid in modifierOptionIds {
+            if let g = menu.modifierGroups.first(where: { $0.options.contains { $0.id == oid } }) { sel.choices[g.id, default: []].append(oid) }
+        }
+        return try ModifierEngine.buildLine(item: item, selection: sel, in: menu)
+    }
+
     /// How a customer would say it.
     public var spoken: String {
         var parts: [String] = []
@@ -95,6 +105,8 @@ public struct TrainingScenario: Identifiable, Hashable, Codable, Sendable {
     public var difficulty: TrainingDifficulty
     public var diningOption: DiningOption
     public var expectedLines: [ExpectedLine]
+    /// Lines already on the check when the exercise starts (order-correction drills start with mistakes to fix).
+    public var startingLines: [ExpectedLine]
     public var payment: ExpectedPayment
     public var isTimed: Bool
     public var isBuiltIn: Bool
@@ -102,8 +114,9 @@ public struct TrainingScenario: Identifiable, Hashable, Codable, Sendable {
 
     public init(id: String = UUID().uuidString, title: String, customerName: String, customerScript: String = "",
                 kind: ExerciseKind = .orderEntry, difficulty: TrainingDifficulty = .beginner, diningOption: DiningOption = .takeOut,
-                expectedLines: [ExpectedLine], payment: ExpectedPayment = ExpectedPayment(), isTimed: Bool = false,
-                isBuiltIn: Bool = false, assignedEmployeeIds: [String] = []) {
+                expectedLines: [ExpectedLine], startingLines: [ExpectedLine] = [], payment: ExpectedPayment = ExpectedPayment(),
+                isTimed: Bool = false, isBuiltIn: Bool = false, assignedEmployeeIds: [String] = []) {
+        self.startingLines = startingLines
         self.id = id; self.title = title; self.customerName = customerName; self.customerScript = customerScript
         self.kind = kind; self.difficulty = difficulty; self.diningOption = diningOption; self.expectedLines = expectedLines
         self.payment = payment; self.isTimed = isTimed; self.isBuiltIn = isBuiltIn; self.assignedEmployeeIds = assignedEmployeeIds

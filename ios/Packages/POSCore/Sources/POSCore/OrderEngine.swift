@@ -113,10 +113,11 @@ public enum OrderEngine {
 
     /// Records a cash payment. Short tenders are allowed as partial payments; the check stays open.
     @discardableResult
-    public static func payCash(tendered: Money, tip: Money = .zero, on order: inout Order) throws -> Payment {
+    /// `portion` limits how much of the balance this tender covers (split payments); change is computed against it.
+    public static func payCash(tendered: Money, tip: Money = .zero, portion: Money? = nil, on order: inout Order) throws -> Payment {
         try requireOpen(order)
         guard !order.activeLines.isEmpty else { throw POSError.orderEmpty }
-        let r = try CashMath.tender(tendered, against: order.balanceDue)
+        let r = try CashMath.tender(tendered, against: min(portion ?? order.balanceDue, order.balanceDue))
         let p = Payment(method: .cash, amount: r.applied, tip: tip, tendered: tendered, change: r.change)
         order.payments.append(p)
         touch(&order)

@@ -285,3 +285,36 @@ public enum ESCPOSEncoder {
         return encode(r, columns: columns)
     }
 }
+
+/// Formats the end-of-day report for print/PDF/share using the same renderers as receipts.
+public enum ReportReceipt {
+    public static func build(_ r: EndOfDayReport, settings: BusinessSettings, generatedBy: String, now: Date = Date()) -> Receipt {
+        let sym = settings.currencySymbol
+        func m(_ x: Money) -> String { x.formatted(symbol: sym) }
+        let tz = settings.timeZone
+        var L: [ReceiptLine] = [.banner("TRAINING REPORT — NOT REAL SALES"), .title(settings.name), .centered("End of Day Report"),
+                                .pair("From", ReceiptBuilder.dateString(r.periodStart, tz: tz)),
+                                .pair("To", ReceiptBuilder.dateString(r.periodEnd, tz: tz)),
+                                .pair("Printed by", generatedBy), .divider,
+                                .bold("SALES", ""),
+                                .pair("Gross Sales", m(r.grossSales)), .pair("Discounts", "-" + m(r.discounts)),
+                                .pair("Refunds", "-" + m(r.refunds)), .bold("Net Sales", m(r.netSales)),
+                                .pair("Tax Collected", m(r.tax)), .pair("Tips", m(r.tips)),
+                                .pair("Voids (\(r.voidsCount))", m(r.voidsAmount)), .divider,
+                                .bold("PAYMENTS", ""),
+                                .pair("Cash", m(r.cashSales)), .pair("Card (simulated)", m(r.cardSales)), .pair("Other", m(r.otherSales))]
+        for (k, v) in r.salesByMethod.sorted(by: { $0.key < $1.key }) { L.append(.indentedPair(k, m(v))) }
+        L += [.pair("Transactions", "\(r.transactionCount)"), .pair("Average Check", m(r.averageOrderValue)),
+              .pair("Open Checks", "\(r.openChecks)"), .divider, .bold("CASH DRAWER", ""),
+              .pair("Opening Balance", m(r.openingBalance)), .pair("Paid In", m(r.paidIns)), .pair("Paid Out", "-" + m(r.paidOuts)),
+              .pair("Expected Closing", m(r.expectedClosing)),
+              .pair("Actual Closing", r.actualClosing.map(m) ?? "Not counted"),
+              .bold("Over / Short", r.discrepancy.map { ($0.isPositive ? "+" : "") + m($0) } ?? "—")]
+        if !r.itemsSold.isEmpty {
+            L += [.divider, .bold("TOP ITEMS", "")]
+            for i in r.itemsSold.prefix(15) { L.append(.pair("\(i.quantity) \(i.name)", m(i.sales))) }
+        }
+        L += [.divider, .centered("Generated \(ReceiptBuilder.dateString(now, tz: tz))"), .banner("TRAINING REPORT — NOT REAL SALES")]
+        return Receipt(lines: L, orderNumber: 0)
+    }
+}

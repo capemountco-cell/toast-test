@@ -294,7 +294,14 @@ public enum DemoData {
             TrainingScenario(id: "scn.exact-change", title: "Odd Tender", customerName: "Lee",
                              kind: .cashHandling, difficulty: .advanced, diningOption: .takeOut,
                              expectedLines: lines([expect(menu, "item.mocha", size: "size.hot.20", toggles: ["mod.top.whip"]), expect(menu, "item.muffin")]),
-                             payment: ExpectedPayment(cashTendered: Money(cents: 2005)), isTimed: true, isBuiltIn: true)
+                             payment: ExpectedPayment(cashTendered: Money(cents: 2005)), isTimed: true, isBuiltIn: true),
+            TrainingScenario(id: "scn.fix-order", title: "Fix the Order", customerName: "Sky",
+                             customerScript: "Sorry, the last cashier rang this wrong. I wanted",
+                             kind: .orderCorrection, difficulty: .intermediate, diningOption: .takeOut,
+                             expectedLines: lines([expect(menu, "item.latte", size: "size.hot.16", toggles: ["mod.milk.oat"]),
+                                                   expect(menu, "item.cookie")]),
+                             startingLines: lines([expect(menu, "item.latte", size: "size.hot.12"), expect(menu, "item.muffin")]),
+                             payment: ExpectedPayment(method: .debit), isBuiltIn: true)
         ]
     }
 }
