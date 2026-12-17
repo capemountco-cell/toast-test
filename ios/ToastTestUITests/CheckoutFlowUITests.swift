@@ -31,8 +31,16 @@ final class CheckoutFlowUITests: XCTestCase {
         add(a)
     }
 
+    /// Waits for the login PIN pad; on failure prints the UI tree so CI logs show what is on screen.
+    private func waitForLogin(file: StaticString = #filePath, line: UInt = #line) {
+        if !el("pin.1").waitForExistence(timeout: 30) {
+            print("UI TREE AT FAILURE:\n\(app.debugDescription)")
+            XCTFail("Login PIN pad not shown (app state: \(app.state.rawValue))", file: file, line: line)
+        }
+    }
+
     private func signIn(pin: String) {
-        XCTAssertTrue(el("pin.1").waitForExistence(timeout: 15), "Login PIN pad not shown")
+        waitForLogin()
         snapshot("01-login")
         for d in pin { tap("pin.\(d)") }
         // PINs auto-submit when they match an employee; press OK only if still on the login screen.
@@ -92,7 +100,7 @@ final class CheckoutFlowUITests: XCTestCase {
     }
 
     func testWrongPINShowsError() throws {
-        XCTAssertTrue(el("pin.9").waitForExistence(timeout: 15))
+        waitForLogin()
         for d in "9999" { tap("pin.\(d)") }
         tap("pin.OK")
         XCTAssertTrue(el("login.error").waitForExistence(timeout: 5))

@@ -48,6 +48,7 @@ jobs:
           echo "IPAD_UDID=$(python3 scripts/pick_simulator.py iPad)" >> "$GITHUB_ENV"
 
       - name: Build for testing
+        id: bft
         run: |
           rc=0
           xcodebuild build-for-testing \
@@ -66,7 +67,8 @@ jobs:
             -project ToastTest.xcodeproj -scheme ToastTest \
             -destination "id=$IPHONE_UDID" -derivedDataPath build/DerivedData \
             -resultBundlePath build/iPhone.xcresult > test-iphone.log 2>&1 || rc=$?
-          grep -E "Test Case|error:|\*\* TEST|Executed" test-iphone.log | sort -u | head -200 || true
+          grep -iE "test case .*(passed|failed)|: error|\*\* TEST|Executed [0-9]+ test|Testing failed" test-iphone.log | grep -v CoreData | head -300 || true
+          [ $rc -eq 0 ] || { echo "---- UI tree dumps ----"; grep -A120 "UI TREE AT FAILURE" test-iphone.log | head -250 || true; }
           echo "xcodebuild exit code: $rc"
           exit $rc
 
@@ -78,7 +80,7 @@ jobs:
             -project ToastTest.xcodeproj -scheme ToastTest \
             -destination "id=$IPAD_UDID" -derivedDataPath build/DerivedData \
             -resultBundlePath build/iPad.xcresult > test-ipad.log 2>&1 || rc=$?
-          grep -E "Test Case|error:|\*\* TEST|Executed" test-ipad.log | sort -u | head -200 || true
+          grep -iE "test case .*(passed|failed)|: error|\*\* TEST|Executed [0-9]+ test|Testing failed" test-ipad.log | grep -v CoreData | head -300 || true
           echo "xcodebuild exit code: $rc"
           exit $rc
 
@@ -89,10 +91,13 @@ jobs:
           for r in iPhone iPad; do
             [ -d "build/$r.xcresult" ] || continue
             xcrun xcresulttool export attachments --path "build/$r.xcresult" --output-path "build/screenshots/$r" || true
+            echo "== $r test summary"; xcrun xcresulttool get test-results summary --path "build/$r.xcresult" --compact || true
           done
           find build/screenshots -type f | head -50
 
       - name: Release build (unsigned, device)
+        id: release
+        if: ${{ !cancelled() && steps.bft.outcome == 'success' }}
         run: |
           rc=0
           xcodebuild build \
@@ -105,6 +110,8 @@ jobs:
           exit $rc
 
       - name: Package ToastTest.ipa
+        id: ipa
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         run: |
           APP=build/Release/Build/Products/Release-iphoneos/ToastTest.app
           test -d "$APP"
@@ -118,6 +125,7 @@ jobs:
           ls -la build/ToastTest.ipa
 
       - name: Upload IPA
+        if: ${{ !cancelled() && steps.ipa.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: ToastTest-ipa

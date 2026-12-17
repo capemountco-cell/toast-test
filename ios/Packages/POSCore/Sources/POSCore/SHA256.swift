@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 
 /// Minimal portable SHA-256 (FIPS 180-4) so PIN hashing and sync idempotency keys behave identically on every platform.
 public enum TTSHA256 {
@@ -14,7 +17,18 @@ public enum TTSHA256 {
 
     @inline(__always) private static func rotr(_ x: UInt32, _ n: UInt32) -> UInt32 { (x >> n) | (x << (32 - n)) }
 
+    /// Uses CryptoKit on Apple platforms (hardware-accelerated, fast even in Debug builds), the portable version elsewhere.
+    /// Both produce the standard SHA-256 digest, so hashes are identical across platforms.
     public static func hash(_ message: [UInt8]) -> [UInt8] {
+        #if canImport(CryptoKit)
+        return Array(CryptoKit.SHA256.hash(data: message))
+        #else
+        return portableHash(message)
+        #endif
+    }
+
+    /// Pure-Swift FIPS 180-4 implementation (used on Linux, and in tests to cross-check CryptoKit).
+    public static func portableHash(_ message: [UInt8]) -> [UInt8] {
         var h: [UInt32] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
         var msg = message
         let bitLen = UInt64(message.count) * 8
