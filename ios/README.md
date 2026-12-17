@@ -6,12 +6,29 @@ It is an independent training tool. It is not affiliated with Toast, Inc. **It n
 
 ## Status
 
-| Part | State |
+Verified by GitHub Actions on `macos-15` (Xcode 16 toolchain, iOS 26.2 simulators): see `.github/workflows/ios.yml`.
+
+| Part | Result |
 | --- | --- |
-| `Packages/POSCore` (domain logic) | 52 unit tests passing with `swift test` (Linux, Swift 6.0) |
-| SwiftUI app, app tests, UI tests | Written. **Not yet compiled.** CI (`.github/workflows/ios.yml`) has not been able to start a macOS runner. See "Building" below. |
+| `Packages/POSCore` | `swift test` passes |
+| App unit tests (`ToastTestTests`, 12 tests) | Pass on iPhone 17 and iPad (A16) simulators |
+| UI tests (`ToastTestUITests`, 3 tests incl. the full checkout flow) | Pass on iPhone 17 and iPad (A16) simulators |
+| Unsigned Release build → `ToastTest.ipa` (arm64) | Builds; download it from the workflow run's `ToastTest-ipa` artifact |
 | Supabase sync backend | Applied to the FillSign project and exercised with SQL (see `supabase/`) |
 | Toast menu edge function | Deployed. Needs Toast API secrets before the cloud fetch works. |
+| Physical devices and printers | Not tested |
+
+## Screenshots
+
+Captured by the UI tests in CI (`docs/screenshots/`).
+
+| iPhone | | | |
+| --- | --- | --- | --- |
+| ![Login](docs/screenshots/iPhone-01-login.png) | ![Modifiers](docs/screenshots/iPhone-03-modifiers.png) | ![Cash payment](docs/screenshots/iPhone-05-cash.png) | ![Change due](docs/screenshots/iPhone-06-change-due.png) |
+
+| iPad | |
+| --- | --- |
+| ![Ticket](docs/screenshots/iPad-04-ticket.png) | ![Closed check](docs/screenshots/iPad-08-closed-check.png) |
 
 ## Architecture
 

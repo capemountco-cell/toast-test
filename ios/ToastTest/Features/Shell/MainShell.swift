@@ -90,6 +90,10 @@ struct MainShell: View {
         HStack(spacing: Theme.Space.s) {
             if hSize == .regular {
                 Text("Toast Test").font(.headline.weight(.heavy)).foregroundStyle(Theme.Palette.accent).padding(.trailing, Theme.Space.s)
+                    .lineLimit(1).fixedSize()
+                // Scrolls horizontally when the bar is narrow (e.g. iPad portrait) instead of wrapping labels letter by letter.
+                ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Theme.Space.s) {
                 ForEach(AppScreen.allCases) { s in
                     Button {
                         Haptics.tap()
@@ -97,6 +101,8 @@ struct MainShell: View {
                     } label: {
                         Label(s.title, systemImage: s.icon)
                             .labelStyle(.titleAndIcon)
+                            .lineLimit(1)
+                            .fixedSize()
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, Theme.Space.m)
                             .frame(minHeight: Theme.minTouch)
@@ -104,6 +110,8 @@ struct MainShell: View {
                     }
                     .foregroundStyle(.white)
                     .accessibilityIdentifier("nav.\(s.rawValue)")
+                }
+                }
                 }
             } else {
                 Menu {

@@ -55,6 +55,12 @@ final class CheckoutFlowUITests: XCTestCase {
 
     private func navigate(to screen: String, title: String) {
         if isPad {
+            // The command bar scrolls horizontally when narrow; bring the button into view first.
+            let item = el("nav.\(screen)")
+            if item.waitForExistence(timeout: 5) {
+                var swipes = 0
+                while !item.isHittable && swipes < 3 { el("nav.order").swipeLeft(); swipes += 1 }
+            }
             tap("nav.\(screen)")
         } else {
             tap("nav.menu")
