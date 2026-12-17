@@ -15,10 +15,16 @@ final class CheckoutFlowUITests: XCTestCase {
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    /// SwiftUI can put the same identifier on a container and its button; the first match is enough to tap.
+    private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
+    /// Taps an element, scrolling down to it if it is in a lazy list/grid that has not rendered it yet.
     private func tap(_ id: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         let e = el(id)
+        if !e.waitForExistence(timeout: min(timeout, 3)) {
+            var swipes = 0
+            while !e.exists && swipes < 8 { app.swipeUp(velocity: .slow); swipes += 1 }
+        }
         XCTAssertTrue(e.waitForExistence(timeout: timeout), "Missing element \(id)", file: file, line: line)
         if !e.isHittable { e.swipeUpUntilHittable(in: app) }
         e.tap()
@@ -123,6 +129,6 @@ final class CheckoutFlowUITests: XCTestCase {
 private extension XCUIElement {
     func swipeUpUntilHittable(in app: XCUIApplication, maxSwipes: Int = 5) {
         var n = 0
-        while !isHittable && n < maxSwipes { app.swipeUp(); n += 1 }
+        while !isHittable && n < maxSwipes { app.swipeUp(velocity: .slow); n += 1 }
     }
 }

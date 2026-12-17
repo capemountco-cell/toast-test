@@ -51,6 +51,17 @@ final class MoneyTests: XCTestCase {
         XCTAssertEqual((Money(parsing: "0.10")! + Money(parsing: "0.20")!).cents, 30)
     }
 
+    func testOperationIdSurvivesMillisecondRoundTrip() {
+        for ms: Int64 in [1_797_545_681_484, 1_700_000_000_001, 1_765_432_109_999] {
+            let precise = Date(timeIntervalSince1970: TimeInterval(ms) / 1000 + 0.000_4)
+            let local = SyncRecord(entity: .order, recordId: "o1", version: 3, updatedAt: precise, deviceId: "A", payload: Data())
+            let back = SyncRecord(entity: .order, recordId: "o1", version: 3,
+                                  updatedAt: Date(timeIntervalSince1970: TimeInterval(local.updatedAtMilliseconds) / 1000), deviceId: "A", payload: Data())
+            XCTAssertEqual(back.updatedAtMilliseconds, local.updatedAtMilliseconds)
+            XCTAssertEqual(back.operationId, local.operationId)
+        }
+    }
+
     func testPlatformSHA256MatchesPortable() {
         for input in ["", "abc", "salt:1234", String(repeating: "x", count: 200)] {
             let bytes = Array(input.utf8)

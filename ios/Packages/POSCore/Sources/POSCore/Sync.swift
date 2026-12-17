@@ -20,9 +20,12 @@ public struct SyncRecord: Hashable, Codable, Sendable {
         self.deleted = deleted; self.deviceId = deviceId; self.payload = payload
     }
 
+    /// Milliseconds since 1970, rounded the same way as the wire format so ids survive a server round trip.
+    public var updatedAtMilliseconds: Int64 { Int64((updatedAt.timeIntervalSince1970 * 1000).rounded()) }
+
     /// Stable idempotency key: the same change pushed twice is applied once.
     public var operationId: String {
-        TTSHA256.hex("\(entity.rawValue)|\(recordId)|\(version)|\(deviceId)|\(Int(updatedAt.timeIntervalSince1970 * 1000))")
+        TTSHA256.hex("\(entity.rawValue)|\(recordId)|\(version)|\(deviceId)|\(updatedAtMilliseconds)")
     }
 }
 

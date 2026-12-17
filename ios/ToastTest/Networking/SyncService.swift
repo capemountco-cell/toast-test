@@ -112,7 +112,7 @@ final class SyncService {
     static func wire(_ r: SyncRecord) -> [String: Any] {
         [
             "entity": r.entity.rawValue, "record_id": r.recordId, "version": r.version,
-            "updated_at_ms": Int64((r.updatedAt.timeIntervalSince1970 * 1000).rounded()),
+            "updated_at_ms": r.updatedAtMilliseconds,
             "deleted": r.deleted, "device_id": r.deviceId, "op_id": r.operationId,
             "payload": (try? JSONSerialization.jsonObject(with: r.payload, options: [.fragmentsAllowed])) ?? NSNull()
         ]
