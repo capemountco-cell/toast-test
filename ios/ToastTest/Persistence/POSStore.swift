@@ -269,6 +269,13 @@ final class POSStore {
         if currentEmployee?.id == e.id { currentEmployee = e }
     }
 
+    /// Removes an employee (tombstoned so other devices drop it). Their past checks and training results are kept.
+    func deleteEmployee(_ e: Employee) {
+        writeDocument(.employee, id: e.id, value: e, deleted: true)
+        commit()
+        employees.removeAll { $0.id == e.id }
+    }
+
     func saveScenario(_ s: TrainingScenario) {
         writeDocument(.trainingScenario, id: s.id, value: s)
         commit()

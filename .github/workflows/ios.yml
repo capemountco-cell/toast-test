@@ -1,0 +1,127 @@
+name: iOS
+
+on:
+  push:
+    branches: [feature/toast-test-ios]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tool versions
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun simctl list runtimes
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: POSCore unit tests (swift test)
+        working-directory: ios/Packages/POSCore
+        run: swift test 2>&1 | tee ../../../ios/poscore-tests.log
+
+      - name: Pick simulators
+        run: |
+          echo "IPHONE_UDID=$(python3 scripts/pick_simulator.py iPhone)" >> "$GITHUB_ENV"
+          echo "IPAD_UDID=$(python3 scripts/pick_simulator.py iPad)" >> "$GITHUB_ENV"
+
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project ToastTest.xcodeproj -scheme ToastTest -configuration Debug \
+            -destination "id=$IPHONE_UDID" -destination "id=$IPAD_UDID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-for-testing.log | grep -E "error:|warning: .*(deprecated|will be an error)|\*\* (BUILD|TEST)" || true
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Unit + UI tests (iPhone)
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project ToastTest.xcodeproj -scheme ToastTest \
+            -destination "id=$IPHONE_UDID" -derivedDataPath build/DerivedData \
+            -resultBundlePath build/iPhone.xcresult 2>&1 | tee test-iphone.log | grep -E "Test Case|error:|\*\* TEST|Executed" || true
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Unit + UI tests (iPad)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project ToastTest.xcodeproj -scheme ToastTest \
+            -destination "id=$IPAD_UDID" -derivedDataPath build/DerivedData \
+            -resultBundlePath build/iPad.xcresult 2>&1 | tee test-ipad.log | grep -E "Test Case|error:|\*\* TEST|Executed" || true
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Export screenshots from test results
+        if: success() || failure()
+        run: |
+          mkdir -p build/screenshots
+          for r in iPhone iPad; do
+            [ -d "build/$r.xcresult" ] || continue
+            xcrun xcresulttool export attachments --path "build/$r.xcresult" --output-path "build/screenshots/$r" || true
+          done
+          find build/screenshots -type f | head -50
+
+      - name: Release build (unsigned, device)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ToastTest.xcodeproj -scheme ToastTest -configuration Release \
+            -sdk iphoneos -destination "generic/platform=iOS" \
+            -derivedDataPath build/Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee release-build.log | grep -E "error:|\*\* BUILD" || true
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Package ToastTest.ipa
+        run: |
+          APP=build/Release/Build/Products/Release-iphoneos/ToastTest.app
+          test -d "$APP"
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry ../ToastTest.ipa Payload)
+          unzip -l build/ToastTest.ipa | head -40
+          lipo -info build/ipa/Payload/ToastTest.app/ToastTest
+          lipo -info build/ipa/Payload/ToastTest.app/ToastTest | grep -q arm64
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleShortVersionString" build/ipa/Payload/ToastTest.app/Info.plist
+          ls -la build/ToastTest.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ToastTest-ipa
+          path: ios/build/ToastTest.ipa
+          if-no-files-found: error
+
+      - name: Upload test results, screenshots and logs
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-and-logs
+          path: |
+            ios/build/*.xcresult
+            ios/build/screenshots
+            ios/*.log
+          if-no-files-found: warn

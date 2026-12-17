@@ -78,8 +78,9 @@ final class StoredDocument {
 enum Persistence {
     static let schema = Schema([StoredOrder.self, StoredDocument.self])
 
-    static func makeContainer(inMemory: Bool) throws -> ModelContainer {
-        let config = ModelConfiguration("ToastTest", schema: schema, isStoredInMemoryOnly: inMemory)
+    /// `name` lets tests create isolated in-memory stores.
+    static func makeContainer(inMemory: Bool, name: String = "ToastTest") throws -> ModelContainer {
+        let config = ModelConfiguration(name, schema: schema, isStoredInMemoryOnly: inMemory)
         return try ModelContainer(for: schema, configurations: [config])
     }
 
