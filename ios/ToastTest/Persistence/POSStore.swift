@@ -54,7 +54,7 @@ final class POSStore {
     // MARK: Loading
 
     private func documents(_ entity: String) -> [StoredDocument] {
-        let d = FetchDescriptor<StoredDocument>(predicate: #Predicate { $0.entity == entity && !$0.deleted })
+        let d = FetchDescriptor<StoredDocument>(predicate: #Predicate { $0.entityName == entity && !$0.isTombstone })
         return (try? context.fetch(d)) ?? []
     }
 
@@ -116,7 +116,7 @@ final class POSStore {
             existing.version += 1
             existing.updatedAt = now
             existing.payload = data
-            existing.deleted = deleted
+            existing.isTombstone = deleted
             doc = existing
         } else {
             doc = StoredDocument(entity: entity, recordId: id, updatedAt: now, deleted: deleted, payload: data)
@@ -387,7 +387,7 @@ final class POSStore {
             return SyncRecord(entity: .order, recordId: id, version: row.version, updatedAt: row.updatedAt, deviceId: deviceId, payload: row.payload)
         }
         guard let doc = existingDocument(entity: entity.rawValue, id: id) else { return nil }
-        return SyncRecord(entity: entity, recordId: id, version: doc.version, updatedAt: doc.updatedAt, deleted: doc.deleted, deviceId: deviceId, payload: doc.payload)
+        return SyncRecord(entity: entity, recordId: id, version: doc.version, updatedAt: doc.updatedAt, deleted: doc.isTombstone, deviceId: deviceId, payload: doc.payload)
     }
 
     /// Applies a remote record when the resolver says it wins. Returns true if local data changed.
@@ -406,7 +406,7 @@ final class POSStore {
             }
         } else {
             if let doc = existingDocument(entity: r.entity.rawValue, id: r.recordId) {
-                doc.version = r.version; doc.updatedAt = r.updatedAt; doc.payload = r.payload; doc.deleted = r.deleted
+                doc.version = r.version; doc.updatedAt = r.updatedAt; doc.payload = r.payload; doc.isTombstone = r.deleted
             } else {
                 context.insert(StoredDocument(entity: r.entity.rawValue, recordId: r.recordId, version: r.version, updatedAt: r.updatedAt, deleted: r.deleted, payload: r.payload))
             }

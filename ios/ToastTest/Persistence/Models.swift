@@ -57,20 +57,21 @@ final class StoredOrder {
 @Model
 final class StoredDocument {
     @Attribute(.unique) var key: String
-    var entity: String
+    // Not named `entity` / `deleted`: those clash with Core Data's own NSManagedObject properties.
+    var entityName: String
     var recordId: String
     var version: Int
     var updatedAt: Date
-    var deleted: Bool
+    var isTombstone: Bool
     var payload: Data
 
     init(entity: String, recordId: String, version: Int = 1, updatedAt: Date = Date(), deleted: Bool = false, payload: Data) {
         self.key = entity + ":" + recordId
-        self.entity = entity
+        self.entityName = entity
         self.recordId = recordId
         self.version = version
         self.updatedAt = updatedAt
-        self.deleted = deleted
+        self.isTombstone = deleted
         self.payload = payload
     }
 }

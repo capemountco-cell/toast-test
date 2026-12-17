@@ -84,6 +84,35 @@ jobs:
           echo "xcodebuild exit code: $rc"
           exit $rc
 
+      - name: Crash diagnostics (on test failure)
+        if: failure()
+        run: |
+          echo "== crash reports"
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/ToastTest*.ips 2>/dev/null | head -2); do
+            echo "--- $f"
+            python3 - "$f" <<'PY' || head -c 6000 "$f"
+          import json, sys
+          raw = open(sys.argv[1]).read()
+          body = json.loads(raw[raw.index("\n") + 1:])
+          print("exception:", body.get("exception"))
+          print("termination:", body.get("termination"))
+          print("asi:", json.dumps(body.get("asi"))[:3000])
+          images = body.get("usedImages", [])
+          for t in body.get("threads", []):
+              if t.get("triggered"):
+                  for fr in t.get("frames", [])[:40]:
+                      img = images[fr["imageIndex"]].get("name", "?") if fr.get("imageIndex") is not None and fr["imageIndex"] < len(images) else "?"
+                      print("  ", img, fr.get("symbol", "?"), fr.get("sourceFile", ""), fr.get("sourceLine", ""))
+          PY
+          done
+          echo "== launching app directly to capture its console"
+          APP=$(find build/DerivedData/Build/Products -path "*iphonesimulator/ToastTest.app" -maxdepth 3 | head -1)
+          xcrun simctl boot "$IPHONE_UDID" 2>/dev/null || true
+          xcrun simctl install "$IPHONE_UDID" "$APP" || true
+          (xcrun simctl launch --console-pty --terminate-running-process "$IPHONE_UDID" com.toasttest.trainer -UITestReset > app-console.log 2>&1 &)
+          sleep 25
+          grep -v "CoreData: error:   \|CoreData: error: d$\|CoreData: error: [0-9]" app-console.log | tail -60 || true
+
       - name: Export screenshots from test results
         if: success() || failure()
         run: |
