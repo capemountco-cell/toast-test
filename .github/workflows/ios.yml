@@ -39,7 +39,8 @@ jobs:
 
       - name: POSCore unit tests (swift test)
         working-directory: ios/Packages/POSCore
-        run: swift test 2>&1 | tee ../../../ios/poscore-tests.log
+        run: set -o pipefail
+          swift test 2>&1 | tee ../../poscore-tests.log
 
       - name: Pick simulators
         run: |
@@ -48,32 +49,38 @@ jobs:
 
       - name: Build for testing
         run: |
-          set -o pipefail
+          rc=0
           xcodebuild build-for-testing \
             -project ToastTest.xcodeproj -scheme ToastTest -configuration Debug \
             -destination "id=$IPHONE_UDID" -destination "id=$IPAD_UDID" \
             -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-for-testing.log | grep -E "error:|warning: .*(deprecated|will be an error)|\*\* (BUILD|TEST)" || true
-          test "${PIPESTATUS[0]}" -eq 0
+            CODE_SIGNING_ALLOWED=NO > build-for-testing.log 2>&1 || rc=$?
+          grep -E "error:|warning: .*(deprecated|will be an error)|\*\* (BUILD|TEST)" build-for-testing.log | sort -u | head -200 || true
+          echo "xcodebuild exit code: $rc"
+          exit $rc
 
       - name: Unit + UI tests (iPhone)
         run: |
-          set -o pipefail
+          rc=0
           xcodebuild test-without-building \
             -project ToastTest.xcodeproj -scheme ToastTest \
             -destination "id=$IPHONE_UDID" -derivedDataPath build/DerivedData \
-            -resultBundlePath build/iPhone.xcresult 2>&1 | tee test-iphone.log | grep -E "Test Case|error:|\*\* TEST|Executed" || true
-          test "${PIPESTATUS[0]}" -eq 0
+            -resultBundlePath build/iPhone.xcresult > test-iphone.log 2>&1 || rc=$?
+          grep -E "Test Case|error:|\*\* TEST|Executed" test-iphone.log | sort -u | head -200 || true
+          echo "xcodebuild exit code: $rc"
+          exit $rc
 
       - name: Unit + UI tests (iPad)
         if: success() || failure()
         run: |
-          set -o pipefail
+          rc=0
           xcodebuild test-without-building \
             -project ToastTest.xcodeproj -scheme ToastTest \
             -destination "id=$IPAD_UDID" -derivedDataPath build/DerivedData \
-            -resultBundlePath build/iPad.xcresult 2>&1 | tee test-ipad.log | grep -E "Test Case|error:|\*\* TEST|Executed" || true
-          test "${PIPESTATUS[0]}" -eq 0
+            -resultBundlePath build/iPad.xcresult > test-ipad.log 2>&1 || rc=$?
+          grep -E "Test Case|error:|\*\* TEST|Executed" test-ipad.log | sort -u | head -200 || true
+          echo "xcodebuild exit code: $rc"
+          exit $rc
 
       - name: Export screenshots from test results
         if: success() || failure()
@@ -87,13 +94,15 @@ jobs:
 
       - name: Release build (unsigned, device)
         run: |
-          set -o pipefail
+          rc=0
           xcodebuild build \
             -project ToastTest.xcodeproj -scheme ToastTest -configuration Release \
             -sdk iphoneos -destination "generic/platform=iOS" \
             -derivedDataPath build/Release \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee release-build.log | grep -E "error:|\*\* BUILD" || true
-          test "${PIPESTATUS[0]}" -eq 0
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > release-build.log 2>&1 || rc=$?
+          grep -E "error:|\*\* BUILD" release-build.log | sort -u | head -200 || true
+          echo "xcodebuild exit code: $rc"
+          exit $rc
 
       - name: Package ToastTest.ipa
         run: |

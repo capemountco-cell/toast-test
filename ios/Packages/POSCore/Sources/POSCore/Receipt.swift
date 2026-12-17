@@ -38,6 +38,11 @@ public enum ReceiptLine: Hashable, Sendable {
 public struct Receipt: Hashable, Sendable {
     public var lines: [ReceiptLine]
     public var orderNumber: Int
+
+    public init(lines: [ReceiptLine], orderNumber: Int) {
+        self.lines = lines
+        self.orderNumber = orderNumber
+    }
 }
 
 public enum ReceiptBuilder {
