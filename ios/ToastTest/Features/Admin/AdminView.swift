@@ -41,7 +41,7 @@ struct AdminView: View {
                         .accessibilityIdentifier("admin.cloud")
                 }
                 Section {
-                    Text("Toast Test is an independent POS training simulator. It never connects to a payment processor or charges money.")
+                    Text("Bread is an independent POS training simulator. It never connects to a payment processor or charges money.")
                         .font(.footnote).foregroundStyle(Theme.Palette.textSecondary)
                     LabeledContent("Version", value: (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "—")
                     LabeledContent("Device ID", value: String(store.deviceId.prefix(8)))
@@ -120,7 +120,7 @@ struct BusinessSettingsView: View {
             return
         }
         s.taxRate = rate
-        s.name = s.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Toast Test Café" : s.name
+        s.name = s.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Bread Café" : s.name
         store.saveSettings(s, actor: store.currentEmployee?.name ?? "Manager")
         store.setMessage("Settings saved", .success)
     }

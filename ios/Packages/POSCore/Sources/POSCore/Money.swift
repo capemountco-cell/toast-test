@@ -1,7 +1,7 @@
 import Foundation
 
 /// An exact amount of money stored as integer minor units (cents).
-/// Floating point is never used for financial math anywhere in Toast Test.
+/// Floating point is never used for financial math anywhere in Bread.
 public struct Money: Hashable, Codable, Comparable, Sendable, CustomStringConvertible {
     public var cents: Int
 

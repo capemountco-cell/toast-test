@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import POSCore
 
-/// Menu import/export: Toast Test JSON, CSV, Toast Menus v2 JSON files, the read-only Toast cloud fetch
+/// Menu import/export: Bread JSON, CSV, Toast Menus v2 JSON files, the read-only Toast cloud fetch
 /// (through the backend function, which keeps Toast credentials server-side), and restoring the demo menu.
 struct ImportExportView: View {
     @Environment(POSStore.self) private var store
@@ -46,7 +46,7 @@ struct ImportExportView: View {
             }
 
             Section {
-                Button { begin(.json) } label: { Label("Import Toast Test JSON…", systemImage: "doc.badge.arrow.up") }
+                Button { begin(.json) } label: { Label("Import Bread JSON…", systemImage: "doc.badge.arrow.up") }
                     .accessibilityIdentifier("import.json")
                 Button { begin(.csv) } label: { Label("Import / Update Items from CSV…", systemImage: "tablecells.badge.ellipsis") }
                     .accessibilityIdentifier("import.csv")
@@ -75,7 +75,7 @@ struct ImportExportView: View {
                     Text("Sign in under Cloud Sync and select a business first.").font(.caption).foregroundStyle(Theme.Palette.textSecondary)
                 }
             } header: { Text("Toast Cloud (read-only)") } footer: {
-                Text("Reads your menu through the Toast Test backend, which holds the Toast API credentials. Nothing is ever written to Toast, and no orders or payments are sent anywhere.")
+                Text("Reads your menu through the Bread backend, which holds the Toast API credentials. Nothing is ever written to Toast, and no orders or payments are sent anywhere.")
             }
 
             Section {

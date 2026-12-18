@@ -143,7 +143,7 @@ struct ReportsView: View {
             if let p = store.printers.first(where: { $0.role == .receipt && $0.isDefault }) {
                 try await PrintService.shared.print(receipt(r), to: p)
             } else {
-                try await PrintService.shared.airPrint(ReceiptPDF.render(receipt(r), paper: .letter), jobName: "Toast Test EOD", printerURL: nil, paper: .letter)
+                try await PrintService.shared.airPrint(ReceiptPDF.render(receipt(r), paper: .letter), jobName: "Bread EOD", printerURL: nil, paper: .letter)
             }
             store.setMessage("Report sent to printer", .success)
         } catch PrintError.cancelled {

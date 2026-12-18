@@ -26,10 +26,10 @@ public struct BusinessSettings: Hashable, Codable, Sendable {
     public var requireManagerForReopen: Bool
     public var logoPNG: Data?
 
-    public init(name: String = "Toast Test Café", addressLine1: String = "123 Training Way",
+    public init(name: String = "Bread Café", addressLine1: String = "123 Training Way",
                 addressLine2: String = "Springfield, USA 00000", phone: String = "(555) 010-0100", website: String = "",
                 currencyCode: String = "USD", currencySymbol: String = "$", taxRate: Rate = Rate(thousandthsOfPercent: 8250),
-                taxInclusive: Bool = false, receiptFooter: String = "Thanks for practicing with Toast Test!",
+                taxInclusive: Bool = false, receiptFooter: String = "Thanks for practicing with Bread!",
                 timeZoneId: String = TimeZone.current.identifier, nextOrderNumber: Int = 1, orderNumberResetValue: Int = 1,
                 resetOrderNumbersDaily: Bool = true, enabledPaymentMethods: [PaymentMethod] = PaymentMethod.builtIn,
                 paymentScenario: PaymentScenario = .alwaysApprove, tipPercents: [Int] = [15, 18, 20, 25],

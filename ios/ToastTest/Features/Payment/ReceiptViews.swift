@@ -107,7 +107,7 @@ struct ReceiptActionsView: View {
             } else {
                 // No printer configured: use the system AirPrint dialog with a full-page layout.
                 let pdf = ReceiptPDF.render(receipt, paper: .letter, logo: logo)
-                try await PrintService.shared.airPrint(pdf, jobName: "Toast Test #\(order.number)", printerURL: nil, paper: .letter)
+                try await PrintService.shared.airPrint(pdf, jobName: "Bread #\(order.number)", printerURL: nil, paper: .letter)
                 store.setMessage("Receipt sent to printer", .success)
             }
             if isReprint { store.audit(.managerOverride, detail: "Reprinted receipt #\(order.number)", orderId: order.id) }

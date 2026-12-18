@@ -3,7 +3,7 @@ import UIKit
 import POSCore
 
 /// Design tokens. Layout and hierarchy follow common restaurant-POS conventions
-/// (dark command bar, color-coded tiles, check on the left); visual assets are Toast Test's own.
+/// (dark command bar, color-coded tiles, check on the left); visual assets are Bread's own.
 enum Theme {
     enum Palette {
         static let accent = Color(hex: 0xF26722)
@@ -167,7 +167,7 @@ struct MenuTile: View {
 
 /// Persistent training-mode stripe shown on every POS screen.
 struct TrainingBanner: View {
-    var text: String = "TRAINING MODE — Toast Test simulator · No real payments"
+    var text: String = "TRAINING MODE — Bread simulator · No real payments"
     var body: some View {
         Text(text)
             .font(.system(size: 12, weight: .heavy))

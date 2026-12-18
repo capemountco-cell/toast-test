@@ -17,7 +17,7 @@ final class PrintService {
         switch printer.connection {
         case .airPrint:
             let pdf = ReceiptPDF.render(receipt, paper: printer.paperWidth, logo: logo)
-            try await airPrint(pdf, jobName: "Toast Test #\(receipt.orderNumber)", printerURL: printer.airPrintURL, paper: printer.paperWidth)
+            try await airPrint(pdf, jobName: "Bread #\(receipt.orderNumber)", printerURL: printer.airPrintURL, paper: printer.paperWidth)
         case .network:
             let bytes = ESCPOSEncoder.encode(receipt, columns: printer.paperWidth.columns, kickDrawer: kickDrawer)
             try await NetworkPrinterClient.send(Data(bytes), to: printer)

@@ -145,7 +145,7 @@ public enum ReceiptBuilder {
         }
         L.append(.blank)
         L.append(.banner(trainingBanner))
-        L.append(.centered("Toast Test is an independent training simulator."))
+        L.append(.centered("Bread is an independent training simulator."))
         L.append(.centered("No payment was processed."))
         return Receipt(lines: L, orderNumber: order.number)
     }

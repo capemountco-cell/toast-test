@@ -196,7 +196,7 @@ struct PrinterEditor: View {
                 }
                 .accessibilityIdentifier("printer.bleScan")
                 if printing.bluetooth.state == .poweredOff { Text("Bluetooth is off.").foregroundStyle(Theme.Palette.danger) }
-                if printing.bluetooth.state == .unauthorized { Text("Allow Bluetooth for Toast Test in Settings.").foregroundStyle(Theme.Palette.danger) }
+                if printing.bluetooth.state == .unauthorized { Text("Allow Bluetooth for Bread in Settings.").foregroundStyle(Theme.Palette.danger) }
                 ForEach(printing.bluetooth.discovered.sorted { $0.rssi > $1.rssi }) { d in
                     Button {
                         printer.bluetoothId = d.id.uuidString

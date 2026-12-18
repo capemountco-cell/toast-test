@@ -138,7 +138,7 @@ jobs:
           echo "xcodebuild exit code: $rc"
           exit $rc
 
-      - name: Package ToastTest.ipa
+      - name: Package Bread.ipa
         id: ipa
         if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         run: |
@@ -146,19 +146,19 @@ jobs:
           test -d "$APP"
           rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
-          (cd build/ipa && zip -qry ../ToastTest.ipa Payload)
-          unzip -l build/ToastTest.ipa | head -40
+          (cd build/ipa && zip -qry ../Bread.ipa Payload)
+          unzip -l build/Bread.ipa | head -40
           lipo -info build/ipa/Payload/ToastTest.app/ToastTest
           lipo -info build/ipa/Payload/ToastTest.app/ToastTest | grep -q arm64
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleShortVersionString" build/ipa/Payload/ToastTest.app/Info.plist
-          ls -la build/ToastTest.ipa
+          ls -la build/Bread.ipa
 
       - name: Upload IPA
         if: ${{ !cancelled() && steps.ipa.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ToastTest-ipa
-          path: ios/build/ToastTest.ipa
+          name: Bread-ipa
+          path: ios/build/Bread.ipa
           if-no-files-found: error
 
       - name: Upload test results, screenshots and logs

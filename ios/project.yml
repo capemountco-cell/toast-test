@@ -36,7 +36,7 @@ targets:
     info:
       path: ToastTest/Info.plist
       properties:
-        CFBundleDisplayName: Toast Test
+        CFBundleDisplayName: Bread
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -58,8 +58,8 @@ targets:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
           - com.toasttest.trainer.sync
-        NSBluetoothAlwaysUsageDescription: Toast Test connects to Bluetooth receipt printers to print training receipts.
-        NSLocalNetworkUsageDescription: Toast Test finds and prints to network receipt printers on your local network.
+        NSBluetoothAlwaysUsageDescription: Bread connects to Bluetooth receipt printers to print training receipts.
+        NSLocalNetworkUsageDescription: Bread finds and prints to network receipt printers on your local network.
         NSBonjourServices:
           - _pdl-datastream._tcp
           - _printer._tcp

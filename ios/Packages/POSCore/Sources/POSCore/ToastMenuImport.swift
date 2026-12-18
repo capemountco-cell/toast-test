@@ -2,7 +2,7 @@ import Foundation
 
 /// Read-only import of a restaurant's real menu from the Toast Menus API v2 (`GET /menus/v2/menus`) response.
 ///
-/// This is the only Toast platform integration in Toast Test, and it only ever *reads* menu configuration.
+/// This is the only Toast platform integration in Bread, and it only ever *reads* menu configuration.
 /// Training orders are never sent to a live Toast restaurant. API credentials are held by a backend
 /// function (see `ios/supabase/functions/toast-test-toast-menu`), never on the device. A JSON file
 /// saved from the same endpoint can also be imported offline.
@@ -85,7 +85,7 @@ public enum ToastMenuImport {
         try JSONDecoder().decode(Response.self, from: data)
     }
 
-    /// Converts a Toast menus response into a Toast Test menu.
+    /// Converts a Toast menus response into a Bread menu.
     /// Toast "SIZE_PRICE" items become item-specific size templates (cheapest size = base price, others = upcharges).
     public static func convert(_ r: Response) -> (MenuConfig, Summary) {
         var menu = MenuConfig()

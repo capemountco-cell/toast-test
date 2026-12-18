@@ -1,6 +1,6 @@
-# Toast Test — iOS POS training simulator
+# Bread — iOS POS training simulator
 
-Toast Test is a native iPhone and iPad app for practising restaurant point-of-sale work: ringing in orders with sizes and modifiers, taking cash and simulated card payments, counting back change, voids, refunds, cash drawers and end-of-day reports. Guided scenarios score trainees on accuracy and speed.
+Bread is a native iPhone and iPad app for practising restaurant point-of-sale work: ringing in orders with sizes and modifiers, taking cash and simulated card payments, counting back change, voids, refunds, cash drawers and end-of-day reports. Guided scenarios score trainees on accuracy and speed.
 
 It is an independent training tool. It is not affiliated with Toast, Inc. **It never connects to a payment processor, never reads a card, and never moves money.** Every receipt says it is a training receipt.
 
@@ -13,7 +13,7 @@ Verified by GitHub Actions on `macos-15` (Xcode 16 toolchain, iOS 26.2 simulator
 | `Packages/POSCore` | `swift test` passes |
 | App unit tests (`ToastTestTests`, 12 tests) | Pass on iPhone 17 and iPad (A16) simulators |
 | UI tests (`ToastTestUITests`, 3 tests incl. the full checkout flow) | Pass on iPhone 17 and iPad (A16) simulators |
-| Unsigned Release build → `ToastTest.ipa` (arm64) | Builds; download it from the workflow run's `ToastTest-ipa` artifact |
+| Unsigned Release build → `Bread.ipa` (arm64) | Builds; download it from the workflow run's `Bread-ipa` artifact |
 | Supabase sync backend | Applied to the FillSign project and exercised with SQL (see `supabase/`) |
 | Toast menu edge function | Deployed. Needs Toast API secrets before the cloud fetch works. |
 | Physical devices and printers | Not tested |
@@ -77,14 +77,14 @@ open ToastTest.xcodeproj          # run on a simulator or your own device
 (cd Packages/POSCore && swift test)
 ```
 
-CI does the same on `macos-15`: POSCore tests, unit and UI tests on an iPhone and an iPad simulator, an unsigned Release build, and a `ToastTest.ipa` artifact (with screenshots exported from the UI tests). The repository is private, so macOS runner minutes count against the account's GitHub Actions quota and spending limit.
+CI does the same on `macos-15`: POSCore tests, unit and UI tests on an iPhone and an iPad simulator, an unsigned Release build, and a `Bread.ipa` artifact (with screenshots exported from the UI tests). The repository is private, so macOS runner minutes count against the account's GitHub Actions quota and spending limit.
 
 ## Sideloading the IPA
 
 The CI IPA is **unsigned**, so iOS will not install it as-is. Sign it with your own Apple ID first, for example:
 
 - **Xcode (simplest):** open the project, choose your team under Signing & Capabilities, connect the device, Run.
-- **AltStore / SideStore** or **Sideloadly:** open `ToastTest.ipa`; the tool re-signs it with your Apple ID. A free Apple ID gives a 7-day signature.
+- **AltStore / SideStore** or **Sideloadly:** open `Bread.ipa`; the tool re-signs it with your Apple ID. A free Apple ID gives a 7-day signature.
 - **Apple Developer account:** re-sign with `codesign` or a tool such as `fastlane resign` using your provisioning profile.
 
 Enable Developer Mode on the device (Settings → Privacy & Security) when iOS asks.
