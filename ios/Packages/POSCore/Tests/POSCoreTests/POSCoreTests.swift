@@ -269,7 +269,10 @@ final class ModifierTests: XCTestCase {
     func testDemoMenuIsValid() {
         XCTAssertEqual(Fixture.menu.validationIssues(), [])
         XCTAssertEqual(Fixture.menu.topLevelCategories.map(\.name),
-                       ["Espresso", "Coffee", "Iced Coffee", "Specialty Coffee", "Matcha", "Tea", "Refreshers", "Cocktails", "Beer", "Wine", "Food", "Add-ons"])
+                       ["Coffee & Tea", "Bar", "Food", "Add-ons"])
+        XCTAssertEqual(Fixture.menu.subcategories(of: "menu.coffee").map(\.name),
+                       ["Espresso", "Coffee", "Iced Coffee", "Specialty Coffee", "Matcha", "Tea", "Refreshers"])
+        XCTAssertEqual(Fixture.menu.subcategories(of: "menu.bar").count, 3)
         XCTAssertEqual(Fixture.menu.subcategories(of: "cat.food").count, 3)
     }
 }

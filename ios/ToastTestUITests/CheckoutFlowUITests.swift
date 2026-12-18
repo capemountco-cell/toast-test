@@ -37,98 +37,104 @@ final class CheckoutFlowUITests: XCTestCase {
         add(a)
     }
 
-    /// Waits for the login PIN pad; on failure prints the UI tree so CI logs show what is on screen.
+    /// Waits for the passcode keypad; on failure prints the UI tree so CI logs show what is on screen.
     private func waitForLogin(file: StaticString = #filePath, line: UInt = #line) {
         if !el("pin.1").waitForExistence(timeout: 30) {
             print("UI TREE AT FAILURE:\n\(app.debugDescription)")
-            XCTFail("Login PIN pad not shown (app state: \(app.state.rawValue))", file: file, line: line)
+            XCTFail("Passcode keypad not shown (app state: \(app.state.rawValue))", file: file, line: line)
         }
     }
 
-    private func signIn(pin: String) {
+    private func enter(_ pin: String) { for d in pin { tap("pin.\(d)") } }
+
+    /// Hourly staff clock in through Timeclock, then sign in with Go.
+    private func clockInAndSignIn(pin: String) {
         waitForLogin()
-        snapshot("01-login")
-        for d in pin { tap("pin.\(d)") }
-        // PINs auto-submit when they match an employee; press OK only if still on the login screen.
-        if el("pin.OK").waitForExistence(timeout: 1), !el("start.takeOut").waitForExistence(timeout: 2) { tap("pin.OK") }
+        snapshot("01-passcode")
+        enter(pin)
+        tap("login.timeclock")
+        tap("timeclock.clockIn")
+        XCTAssertTrue(el("timeclock.confirmation").waitForExistence(timeout: 5))
+        tap("timeclock.done")
+        enter(pin)
+        tap("login.go")
+        XCTAssertTrue(el("top.more").waitForExistence(timeout: 15), "Order screen not shown after Go")
     }
 
-    private func navigate(to screen: String, title: String) {
-        if isPad {
-            // The command bar scrolls horizontally when narrow; bring the button into view first.
-            let item = el("nav.\(screen)")
-            if item.waitForExistence(timeout: 5) {
-                var swipes = 0
-                while !item.isHittable && swipes < 3 { el("nav.order").swipeLeft(); swipes += 1 }
-            }
-            tap("nav.\(screen)")
-        } else {
-            tap("nav.menu")
-            let item = el("nav.\(screen)")
-            if item.waitForExistence(timeout: 3) { item.tap() } else { app.buttons[title].firstMatch.tap() }
-        }
+    /// Opens the ⋮ menu and picks an entry.
+    private func menu(_ id: String, title: String) {
+        tap("top.more")
+        let item = el(id)
+        if item.waitForExistence(timeout: 3) { item.tap() } else { app.buttons[title].firstMatch.tap() }
     }
 
     func testFullCashCheckoutFlow() throws {
-        signIn(pin: "1111")
-        tap("start.takeOut", timeout: 15)
+        clockInAndSignIn(pin: "1111")
         snapshot("02-menu")
-        tap("category.Iced Coffee")
+        tap("menu.Coffee & Tea")
+        tap("group.Iced Coffee")
         tap("tile.Iced Vanilla Latte")
         tap("size.16 oz")
+        tap("group.Milk")
         tap("opt.Oat Milk")
+        tap("group.Espresso Shots")
         tap("opt.Extra Espresso Shot")
         tap("qty.plus")
         XCTAssertEqual(el("qty.value").label, "2")
-        snapshot("03-modifiers")
+        snapshot("03-item-details")
         tap("modifier.done")
 
-        if !isPad { tap("viewCheck") }
-        snapshot("04-ticket")
+        XCTAssertTrue(el("ticket.line.0").waitForExistence(timeout: 5), "Rung item missing from the check")
+        snapshot("04-check")
         tap("ticket.pay")
-        if el("pay.method.Cash").waitForExistence(timeout: 3) { el("pay.method.Cash").tap() }
+        snapshot("05-payment")
         tap("cash.quick.2000")
-        snapshot("05-cash")
-        tap("cash.tender")
 
         let change = el("change.due")
         XCTAssertTrue(change.waitForExistence(timeout: 10))
         // 2 × (5.00 + 0.75 size + 0.75 oat + 1.00 shot) = 15.00 + 8.25% tax ≈ 16.24, so change from $20 is $3.7x.
-        XCTAssertTrue(change.label.hasPrefix("$3."), "Unexpected change: \(change.label)")
+        XCTAssertTrue(change.label.contains("$3."), "Unexpected change: \(change.label)")
         snapshot("06-change-due")
+        tap("change.done")
 
-        tap("receipt.preview")
-        XCTAssertTrue(el("receipt.text").waitForExistence(timeout: 5))
-        snapshot("07-receipt")
-        tap("preview.done")
+        XCTAssertTrue(el("receipt.none").waitForExistence(timeout: 5))
+        snapshot("07-receipt-choice")
+        tap("receipt.none")
         tap("complete.newOrder")
 
-        navigate(to: "checks", title: "Checks")
-        let tabs = app.segmentedControls["checks.tab"]
-        XCTAssertTrue(tabs.waitForExistence(timeout: 10))
-        tabs.buttons["Closed"].tap()
-        tap("check.row.1")
-        snapshot("08-closed-check")
+        tap("top.allChecks")
+        tap("checks.tab.Closed")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'check.row.'")).firstMatch
+            .waitForExistence(timeout: 10), "Closed check not listed")
+        snapshot("08-all-checks")
     }
 
-    func testWrongPINShowsError() throws {
+    func testWrongPasscodeShowsError() throws {
         waitForLogin()
-        for d in "9999" { tap("pin.\(d)") }
-        tap("pin.OK")
+        enter("9999")
+        tap("login.go")
         XCTAssertTrue(el("login.error").waitForExistence(timeout: 5))
         XCTAssertTrue(el("trainingBanner").exists, "Training banner must always be visible")
     }
 
-    func testAdminRequiresManager() throws {
-        signIn(pin: "1111")
-        XCTAssertTrue(el("start.takeOut").waitForExistence(timeout: 15))
-        navigate(to: "admin", title: "Admin")
-        XCTAssertTrue(el("admin.unlock").waitForExistence(timeout: 5), "Cashier must not see Admin without a manager PIN")
+    func testGoRequiresClockInForHourlyStaff() throws {
+        waitForLogin()
+        enter("1111")
+        tap("login.go")
+        let err = el("login.error")
+        XCTAssertTrue(err.waitForExistence(timeout: 5))
+        XCTAssertTrue(err.label.lowercased().contains("permission denied"), "Unexpected error: \(err.label)")
+    }
+
+    func testBackOfficeRequiresManager() throws {
+        clockInAndSignIn(pin: "1111")
+        menu("menu.admin", title: "Back office")
+        XCTAssertTrue(el("admin.unlock").waitForExistence(timeout: 5), "Cashier must not see Back office without a manager passcode")
         tap("admin.unlock")
         for d in "1234" { tap("mgrpin.\(d)") }
         tap("mgrpin.OK")
         XCTAssertTrue(el("admin.employees").waitForExistence(timeout: 5))
-        snapshot("09-admin")
+        snapshot("09-back-office")
     }
 }
 

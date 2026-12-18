@@ -23,7 +23,10 @@ struct ToastTestApp: App {
         }
         self.container = container
         let s = POSStore(container: container, deviceId: uiTesting ? "uitest-device" : nil)
-        if uiTesting { UIView.setAnimationsEnabled(false) }
+        if uiTesting {
+            UIView.setAnimationsEnabled(false)
+            Timeclock.shared.reset()
+        }
         _store = State(initialValue: s)
         if !uiTesting { SyncService.registerBackgroundTask() }
     }
@@ -60,7 +63,7 @@ struct RootView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if store.currentEmployee == nil {
-                LoginView()
+                PasscodeView()
             } else {
                 MainShell()
             }
@@ -74,5 +77,6 @@ struct RootView: View {
                     .onTapGesture { store.message = nil }
             }
         }
+        .posAppearance()
     }
 }

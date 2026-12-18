@@ -2,28 +2,18 @@ import SwiftUI
 import POSCore
 
 enum AppScreen: String, CaseIterable, Identifiable {
-    case order, checks, drawer, reports, training, admin, printers
+    case order, checks, drawer, shiftReview, reports, training, admin, printers
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .order: return "Orders"
-        case .checks: return "Checks"
-        case .drawer: return "Cash Drawer"
+        case .order: return "Quick Order"
+        case .checks: return "All checks"
+        case .drawer: return "Cash drawer"
+        case .shiftReview: return "Shift review"
         case .reports: return "Reports"
         case .training: return "Training"
-        case .admin: return "Admin"
-        case .printers: return "Printers"
-        }
-    }
-    var icon: String {
-        switch self {
-        case .order: return "square.grid.3x3.fill"
-        case .checks: return "list.bullet.rectangle"
-        case .drawer: return "dollarsign.square"
-        case .reports: return "chart.bar.doc.horizontal"
-        case .training: return "graduationcap"
-        case .admin: return "gearshape"
-        case .printers: return "printer"
+        case .admin: return "Back office"
+        case .printers: return "Device setup · Printers"
         }
     }
 }
@@ -34,126 +24,104 @@ final class Navigator {
     var screen: AppScreen = .order
     /// Set to open a specific check in the order screen.
     var resumeOrderId: String?
+
+    func go(_ s: AppScreen) {
+        Haptics.tap()
+        screen = s
+    }
+
+    /// Returns to the passcode screen (Toast "Switch user").
+    func switchUser(_ store: POSStore) {
+        store.audit(.login, detail: "\(store.currentEmployee?.name ?? "") switched user")
+        store.guided = nil
+        store.currentEmployee = nil
+        screen = .order
+    }
 }
 
+/// Signed-in POS. Like a Toast terminal there is no tab bar: the order screen fills the display and
+/// everything else is reached from "All checks", "Switch user", and the ⋮ menu.
 struct MainShell: View {
     @Environment(POSStore.self) private var store
-    @Environment(SyncService.self) private var sync
+    @Environment(\.pos) private var c
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var nav = Navigator()
+    @State private var check = CheckController()
     @State private var approval: ApprovalRequest?
     @State private var adminUnlocked = false
-    @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
-        VStack(spacing: 0) {
-            commandBar
-            TrainingBanner()
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.Palette.canvas)
-        }
-        .environment(nav)
-        .managerApproval($approval)
-        .sheet(item: Binding(get: { store.lastTrainingResult }, set: { store.lastTrainingResult = $0 })) { r in
-            TrainingResultView(result: r)
-        }
-        .onChange(of: store.currentEmployee?.id) { _, _ in adminUnlocked = false }
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(c.screen.ignoresSafeArea())
+            .environment(nav)
+            .environment(check)
+            .managerApproval($approval)
+            .fullScreenCover(item: Binding(get: { check.paymentOrderId.map(PaymentTarget.init) }, set: { if $0 == nil { check.paymentOrderId = nil } })) { t in
+                PaymentView(orderId: t.id)
+                    .environment(nav)
+                    .environment(check)
+                    .posAppearance()
+            }
+            .sheet(item: Binding(get: { store.lastTrainingResult }, set: { store.lastTrainingResult = $0 })) { r in
+                TrainingResultView(result: r)
+            }
+            .onChange(of: store.currentEmployee?.id) { _, _ in adminUnlocked = false }
+            .onChange(of: nav.resumeOrderId) { _, id in
+                guard let id else { return }
+                check.open(orderId: id, store: store)
+                nav.resumeOrderId = nil
+            }
     }
 
     @ViewBuilder var content: some View {
         switch nav.screen {
-        case .order: OrderScreen()
-        case .checks: ChecksView()
-        case .drawer: DrawerView()
-        case .reports: ReportsView()
-        case .training: TrainingHubView()
+        case .order:
+            if hSize == .regular { TerminalOrderView() } else { HandheldOrderView() }
+        case .checks:
+            AllChecksView()
+        case .drawer:
+            backOffice(.drawer) { DrawerView() }
+        case .shiftReview:
+            ShiftReviewView()
+        case .reports:
+            backOffice(.reports) { ReportsView() }
+        case .training:
+            backOffice(.training) { TrainingHubView() }
         case .admin:
-            if store.currentEmployee?.isManager == true || adminUnlocked {
-                AdminView()
-            } else {
-                VStack(spacing: Theme.Space.l) {
-                    EmptyStateView(systemImage: "lock.fill", title: "Manager Access Required", message: "Admin settings require a manager PIN.")
-                    Button("Enter Manager PIN") {
-                        approval = ApprovalRequest(reason: "Open Admin") { _ in adminUnlocked = true }
+            backOffice(.admin) {
+                if store.currentEmployee?.isManager == true || adminUnlocked {
+                    AdminView()
+                } else {
+                    VStack(spacing: Theme.Space.l) {
+                        EmptyStateView(systemImage: "lock.fill", title: "Manager Access Required", message: "Back office settings require a manager passcode.")
+                        Button("Enter Manager Passcode") {
+                            approval = ApprovalRequest(reason: "Open Back office") { _ in adminUnlocked = true }
+                        }
+                        .posKey(.primary, height: 52)
+                        .frame(maxWidth: 320)
+                        .accessibilityIdentifier("admin.unlock")
+                        Spacer()
                     }
-                    .posButton(.primary)
-                    .frame(maxWidth: 320)
-                    .accessibilityIdentifier("admin.unlock")
-                    Spacer()
                 }
             }
-        case .printers: PrintersView()
+        case .printers:
+            backOffice(.printers) { PrintersView() }
         }
     }
 
-    var commandBar: some View {
-        HStack(spacing: Theme.Space.s) {
-            if hSize == .regular {
-                Text("Toast Test").font(.headline.weight(.heavy)).foregroundStyle(Theme.Palette.accent).padding(.trailing, Theme.Space.s)
-                    .lineLimit(1).fixedSize()
-                // Scrolls horizontally when the bar is narrow (e.g. iPad portrait) instead of wrapping labels letter by letter.
-                ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Space.s) {
-                ForEach(AppScreen.allCases) { s in
-                    Button {
-                        Haptics.tap()
-                        nav.screen = s
-                    } label: {
-                        Label(s.title, systemImage: s.icon)
-                            .labelStyle(.titleAndIcon)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, Theme.Space.m)
-                            .frame(minHeight: Theme.minTouch)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(nav.screen == s ? Theme.Palette.accent : .clear))
-                    }
-                    .foregroundStyle(.white)
-                    .accessibilityIdentifier("nav.\(s.rawValue)")
-                }
-                }
-                }
-            } else {
-                Menu {
-                    ForEach(AppScreen.allCases) { s in
-                        Button { nav.screen = s } label: { Label(s.title, systemImage: s.icon) }
-                            .accessibilityIdentifier("nav.\(s.rawValue)")
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "line.3.horizontal")
-                        Text(nav.screen.title).font(.headline)
-                    }
-                    .foregroundStyle(.white)
-                    .frame(minHeight: Theme.minTouch)
-                }
-                .accessibilityIdentifier("nav.menu")
-            }
-            Spacer()
-            SyncBadge()
-            Menu {
-                Text(store.currentEmployee?.name ?? "")
-                Text(store.currentEmployee?.role.label ?? "")
-                Button(role: .destructive) {
-                    store.audit(.login, detail: "\(store.currentEmployee?.name ?? "") signed out")
-                    store.guided = nil
-                    store.currentEmployee = nil
-                } label: { Label("Clock Out / Switch User", systemImage: "rectangle.portrait.and.arrow.right") }
-                    .accessibilityIdentifier("nav.logout")
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "person.crop.circle.fill")
-                    if hSize == .regular { Text(store.currentEmployee?.name ?? "").font(.subheadline.weight(.semibold)) }
-                }
-                .foregroundStyle(.white)
-                .frame(minWidth: Theme.minTouch, minHeight: Theme.minTouch)
-            }
-            .accessibilityIdentifier("nav.user")
+    /// Back-office screens keep their own (system) styling under a Toast-style header.
+    func backOffice<V: View>(_ s: AppScreen, @ViewBuilder _ body: () -> V) -> some View {
+        VStack(spacing: 0) {
+            POSScreenHeader(title: s.title)
+            body()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(uiColor: .systemGroupedBackground))
         }
-        .padding(.horizontal, Theme.Space.m)
-        .background(Theme.Palette.commandBar)
     }
 }
+
+struct PaymentTarget: Identifiable { var id: String }
 
 struct SyncBadge: View {
     @Environment(SyncService.self) private var sync
@@ -173,7 +141,7 @@ struct SyncBadge: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: icon).foregroundStyle(color)
-                Text(label).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                Text(label).font(.caption.weight(.semibold)).lineLimit(1)
             }
             .frame(minHeight: Theme.minTouch)
         }

@@ -1,6 +1,14 @@
 import SwiftUI
 import POSCore
 
+/// Item + selection being configured in the modifier sheet (used by the training scenario editor).
+struct ModifierTarget: Identifiable {
+    var id: String { existingLineId ?? item.id + "-new" }
+    var item: MenuItem
+    var selection: ItemSelection
+    var existingLineId: String?
+}
+
 /// Modifier screen: size (bump pricing), required/optional groups incl. nested groups, quantity, special request.
 struct ModifierSheet: View {
     @Environment(POSStore.self) private var store

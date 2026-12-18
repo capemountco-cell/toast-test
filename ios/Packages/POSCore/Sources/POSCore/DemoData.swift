@@ -129,21 +129,24 @@ public enum DemoData {
     ]
 
     public static let categories: [MenuCategory] = [
-        MenuCategory(id: "cat.espresso", name: "Espresso", color: .brown, sortOrder: 0, sizeTemplateId: "size.shots"),
-        MenuCategory(id: "cat.coffee", name: "Coffee", color: .orange, sortOrder: 1, sizeTemplateId: "size.hot"),
-        MenuCategory(id: "cat.iced", name: "Iced Coffee", color: .blue, sortOrder: 2, sizeTemplateId: "size.iced"),
-        MenuCategory(id: "cat.specialty", name: "Specialty Coffee", color: .purple, sortOrder: 3, sizeTemplateId: "size.hot"),
-        MenuCategory(id: "cat.matcha", name: "Matcha", color: .green, sortOrder: 4, sizeTemplateId: "size.hot"),
-        MenuCategory(id: "cat.tea", name: "Tea", color: .olive, sortOrder: 5, sizeTemplateId: "size.hot"),
-        MenuCategory(id: "cat.refreshers", name: "Refreshers", color: .pink, sortOrder: 6, sizeTemplateId: "size.refresher"),
-        MenuCategory(id: "cat.cocktails", name: "Cocktails", color: .indigo, sortOrder: 7),
-        MenuCategory(id: "cat.beer", name: "Beer", color: .orange, sortOrder: 8, sizeTemplateId: "size.beer"),
-        MenuCategory(id: "cat.wine", name: "Wine", color: .red, sortOrder: 9, sizeTemplateId: "size.wine"),
-        MenuCategory(id: "cat.food", name: "Food", color: .teal, sortOrder: 10),
+        // Toast layout: Menus (top row) -> Groups (second row) -> Items.
+        MenuCategory(id: "menu.coffee", name: "Coffee & Tea", color: .brown, sortOrder: 0),
+        MenuCategory(id: "menu.bar", name: "Bar", color: .red, sortOrder: 1),
+        MenuCategory(id: "cat.espresso", name: "Espresso", color: .brown, parentId: "menu.coffee", sortOrder: 0, sizeTemplateId: "size.shots"),
+        MenuCategory(id: "cat.coffee", name: "Coffee", color: .orange, parentId: "menu.coffee", sortOrder: 1, sizeTemplateId: "size.hot"),
+        MenuCategory(id: "cat.iced", name: "Iced Coffee", color: .blue, parentId: "menu.coffee", sortOrder: 2, sizeTemplateId: "size.iced"),
+        MenuCategory(id: "cat.specialty", name: "Specialty Coffee", color: .purple, parentId: "menu.coffee", sortOrder: 3, sizeTemplateId: "size.hot"),
+        MenuCategory(id: "cat.matcha", name: "Matcha", color: .green, parentId: "menu.coffee", sortOrder: 4, sizeTemplateId: "size.hot"),
+        MenuCategory(id: "cat.tea", name: "Tea", color: .olive, parentId: "menu.coffee", sortOrder: 5, sizeTemplateId: "size.hot"),
+        MenuCategory(id: "cat.refreshers", name: "Refreshers", color: .pink, parentId: "menu.coffee", sortOrder: 6, sizeTemplateId: "size.refresher"),
+        MenuCategory(id: "cat.cocktails", name: "Cocktails", color: .indigo, parentId: "menu.bar", sortOrder: 0),
+        MenuCategory(id: "cat.beer", name: "Beer", color: .orange, parentId: "menu.bar", sortOrder: 1, sizeTemplateId: "size.beer"),
+        MenuCategory(id: "cat.wine", name: "Wine", color: .red, parentId: "menu.bar", sortOrder: 2, sizeTemplateId: "size.wine"),
+        MenuCategory(id: "cat.food", name: "Food", color: .teal, sortOrder: 2),
         MenuCategory(id: "cat.food.breakfast", name: "Breakfast", color: .teal, parentId: "cat.food", sortOrder: 0),
         MenuCategory(id: "cat.food.pastry", name: "Pastries", color: .olive, parentId: "cat.food", sortOrder: 1),
         MenuCategory(id: "cat.food.sandwich", name: "Sandwiches", color: .slate, parentId: "cat.food", sortOrder: 2),
-        MenuCategory(id: "cat.addons", name: "Add-ons", color: .gray, sortOrder: 11)
+        MenuCategory(id: "cat.addons", name: "Add-ons", color: .gray, sortOrder: 3)
     ]
 
     static func item(_ id: String, _ cat: String, _ name: String, _ cents: Int, _ mods: [String] = [], template: String? = nil,
