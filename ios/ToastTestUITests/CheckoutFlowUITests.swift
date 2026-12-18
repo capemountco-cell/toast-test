@@ -38,6 +38,9 @@ final class CheckoutFlowUITests: XCTestCase {
             // (kAXErrorCannotComplete). Tap its centre directly when its frame is inside the window.
             let frame = e.frame, window = app.windows.firstMatch.frame
             if !window.contains(CGPoint(x: frame.midX, y: frame.midY)) { e.swipeUpUntilHittable(in: app) }
+            // Never tap blind: a control laid out past the edge of the screen is a layout bug, not a test problem.
+            let f = e.frame
+            XCTAssertTrue(window.contains(f), "\(id) is outside the screen (\(f) vs window \(window))", file: file, line: line)
             e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
     }

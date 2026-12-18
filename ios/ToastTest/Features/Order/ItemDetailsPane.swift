@@ -92,45 +92,74 @@ struct ItemDetailsPane: View {
         }
     }
 
+    /// Quantity and Done always share the first line; Details / Repeat / Remove (or Void) sit beside them
+    /// when there is room and wrap onto a second line when the pane is narrow (iPad in portrait).
     func actionRow(_ d: ItemDraft, isSent: Bool) -> some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 6) {
-                circleButton("minus") { check.setDraftQuantity(d.selection.quantity - 1, store: store) }
-                    .disabled(d.selection.quantity <= 1 || isSent)
-                    .accessibilityIdentifier("qty.minus")
-                Text("\(d.selection.quantity)")
-                    .font(.system(size: 18, weight: .medium).monospacedDigit())
-                    .frame(width: 46, height: 42)
-                    .background(RoundedRectangle(cornerRadius: 6).stroke(c.textDim, lineWidth: 1))
-                    .accessibilityIdentifier("qty.value")
-                circleButton("plus") { check.setDraftQuantity(d.selection.quantity + 1, store: store) }
-                    .disabled(isSent)
-                    .accessibilityIdentifier("qty.plus")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                quantityControls(d, isSent: isSent)
+                Spacer(minLength: 4)
+                secondaryActions(d, isSent: isSent)
+                doneButton
             }
-            Spacer(minLength: 4)
-            if !compact {
-                Button { showDetails = true } label: { Label("Details", systemImage: "doc.text") }
-                    .posKey(.outline, height: 42).fixedSize()
-                    .accessibilityIdentifier("item.details")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    quantityControls(d, isSent: isSent)
+                    Spacer(minLength: 4)
+                    doneButton
+                }
+                HStack(spacing: 8) {
+                    secondaryActions(d, isSent: isSent)
+                    Spacer(minLength: 0)
+                }
             }
-            Button { check.repeatDraft(store) } label: { Label("Repeat", systemImage: "arrow.triangle.2.circlepath") }
-                .posKey(.outline, height: 42).fixedSize()
-                .accessibilityIdentifier("line.duplicate")
-            if isSent, let id = d.existingLineId, let l = check.order?.lines.first(where: { $0.id == id }) {
-                Button { voidLine = l } label: { Label("Void", systemImage: "nosign") }
-                    .posKey(.outline, height: 42).fixedSize()
-                    .disabled(l.isVoided)
-                    .accessibilityIdentifier("line.void")
-            } else {
-                Button { check.removeDraft(store) } label: { Label("Remove", systemImage: "nosign") }
-                    .posKey(.outline, height: 42).fixedSize()
-                    .accessibilityIdentifier("line.remove")
-            }
-            Button { check.commitDraft(store) } label: { Label("Done", systemImage: "checkmark") }
-                .posKey(.primary, height: 42).fixedSize()
-                .accessibilityIdentifier("modifier.done")
         }
         .labelStyle(.titleAndIcon)
+    }
+
+    func quantityControls(_ d: ItemDraft, isSent: Bool) -> some View {
+        HStack(spacing: 6) {
+            circleButton("minus") { check.setDraftQuantity(d.selection.quantity - 1, store: store) }
+                .disabled(d.selection.quantity <= 1 || isSent)
+                .accessibilityIdentifier("qty.minus")
+            Text("\(d.selection.quantity)")
+                .font(.system(size: 18, weight: .medium).monospacedDigit())
+                .frame(width: 46, height: 42)
+                .background(RoundedRectangle(cornerRadius: 6).stroke(c.textDim, lineWidth: 1))
+                .accessibilityIdentifier("qty.value")
+            circleButton("plus") { check.setDraftQuantity(d.selection.quantity + 1, store: store) }
+                .disabled(isSent)
+                .accessibilityIdentifier("qty.plus")
+        }
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    func secondaryActions(_ d: ItemDraft, isSent: Bool) -> some View {
+        if !compact {
+            Button { showDetails = true } label: { Label("Details", systemImage: "doc.text") }
+                .posKey(.outline, height: 42).fixedSize()
+                .accessibilityIdentifier("item.details")
+        }
+        Button { check.repeatDraft(store) } label: { Label("Repeat", systemImage: "arrow.triangle.2.circlepath") }
+            .posKey(.outline, height: 42).fixedSize()
+            .accessibilityIdentifier("line.duplicate")
+        if isSent, let id = d.existingLineId, let l = check.order?.lines.first(where: { $0.id == id }) {
+            Button { voidLine = l } label: { Label("Void", systemImage: "nosign") }
+                .posKey(.outline, height: 42).fixedSize()
+                .disabled(l.isVoided)
+                .accessibilityIdentifier("line.void")
+        } else {
+            Button { check.removeDraft(store) } label: { Label("Remove", systemImage: "nosign") }
+                .posKey(.outline, height: 42).fixedSize()
+                .accessibilityIdentifier("line.remove")
+        }
+    }
+
+    var doneButton: some View {
+        Button { check.commitDraft(store) } label: { Label("Done", systemImage: "checkmark") }
+            .posKey(.primary, height: 42).fixedSize()
+            .accessibilityIdentifier("modifier.done")
     }
 
     func circleButton(_ icon: String, action: @escaping () -> Void) -> some View {
