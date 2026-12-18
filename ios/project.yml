@@ -1,0 +1,112 @@
+name: ToastTest
+options:
+  bundleIdPrefix: com.toasttest
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  POSCore:
+    path: Packages/POSCore
+targets:
+  ToastTest:
+    type: application
+    platform: iOS
+    sources:
+      - path: ToastTest
+    dependencies:
+      - package: POSCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.toasttest.trainer
+        PRODUCT_NAME: ToastTest
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPABASE_URL: "https://qxicmbqqyedtggaowvrr.supabase.co"
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_2DraoIRP7pOVEWa6syJeFQ_iA6qyw5M"
+    info:
+      path: ToastTest/Info.plist
+      properties:
+        CFBundleDisplayName: Bread
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: AccentColor
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.toasttest.trainer.sync
+        NSBluetoothAlwaysUsageDescription: Bread connects to Bluetooth receipt printers to print training receipts.
+        NSLocalNetworkUsageDescription: Bread finds and prints to network receipt printers on your local network.
+        NSBonjourServices:
+          - _pdl-datastream._tcp
+          - _printer._tcp
+          - _ipp._tcp
+        NSPhotoLibraryUsageDescription: Choose a logo or item photo for your training menu.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        SupabaseURL: $(SUPABASE_URL)
+        SupabasePublishableKey: $(SUPABASE_PUBLISHABLE_KEY)
+  ToastTestTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ToastTestTests
+    dependencies:
+      - target: ToastTest
+      - package: POSCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.toasttest.trainer.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ToastTest.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ToastTest"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  ToastTestUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ToastTestUITests
+    dependencies:
+      - target: ToastTest
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.toasttest.trainer.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ToastTest
+schemes:
+  ToastTest:
+    build:
+      targets:
+        ToastTest: all
+        ToastTestTests: [test]
+        ToastTestUITests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - ToastTestTests
+        - ToastTestUITests
+    archive:
+      config: Release
