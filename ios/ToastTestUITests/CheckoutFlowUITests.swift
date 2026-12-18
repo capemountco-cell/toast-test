@@ -18,16 +18,28 @@ final class CheckoutFlowUITests: XCTestCase {
     /// SwiftUI can put the same identifier on a container and its button; the first match is enough to tap.
     private func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
-    /// Taps an element, scrolling down to it if it is in a lazy list/grid that has not rendered it yet.
+    /// Taps an element, scrolling to it if it is in a lazy list/grid that has not rendered it yet.
+    /// Scrolls the menu panel when it is on screen (the handheld's Add items area), else the whole screen.
     private func tap(_ id: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         let e = el(id)
         if !e.waitForExistence(timeout: min(timeout, 3)) {
             var swipes = 0
-            while !e.exists && swipes < 8 { app.swipeUp(velocity: .slow); swipes += 1 }
+            while !e.exists && swipes < 8 {
+                let menuScroll = el("menu.scroll")
+                if menuScroll.exists && menuScroll.isHittable { menuScroll.swipeUp(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+                swipes += 1
+            }
         }
         XCTAssertTrue(e.waitForExistence(timeout: timeout), "Missing element \(id)", file: file, line: line)
-        if !e.isHittable { e.swipeUpUntilHittable(in: app) }
-        e.tap()
+        if e.isHittable {
+            e.tap()
+        } else {
+            // On iPad, XCUITest sometimes can't "scroll to visible" an element that is already on screen
+            // (kAXErrorCannotComplete). Tap its centre directly when its frame is inside the window.
+            let frame = e.frame, window = app.windows.firstMatch.frame
+            if !window.contains(CGPoint(x: frame.midX, y: frame.midY)) { e.swipeUpUntilHittable(in: app) }
+            e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
     }
 
     private func snapshot(_ name: String) {

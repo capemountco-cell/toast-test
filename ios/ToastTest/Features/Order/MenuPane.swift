@@ -64,6 +64,7 @@ struct MenuPane: View {
                     }
                     .padding(.bottom, 12)
                 }
+                .accessibilityIdentifier("menu.scroll")
             }
         }
         .sheet(isPresented: $showOpenItem) { OpenItemSheet { name, price in check.addOpenItem(name: name, price: price, store: store) } }
