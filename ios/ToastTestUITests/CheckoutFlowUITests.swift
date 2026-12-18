@@ -96,7 +96,10 @@ final class CheckoutFlowUITests: XCTestCase {
         snapshot("03-item-details")
         tap("modifier.done")
 
-        XCTAssertTrue(el("ticket.line.0").waitForExistence(timeout: 5), "Rung item missing from the check")
+        if !el("ticket.line.0").waitForExistence(timeout: 5) {
+            print("UI TREE AT FAILURE (after Done):\n\(app.debugDescription)")
+            XCTFail("Rung item missing from the check")
+        }
         snapshot("04-check")
         tap("ticket.pay")
         snapshot("05-payment")
