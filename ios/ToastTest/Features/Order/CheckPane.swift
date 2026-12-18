@@ -177,6 +177,8 @@ struct CheckPane: View {
                                 CheckLineRow(line: line, selected: check.draft?.existingLineId == line.id)
                                     .contentShape(Rectangle())
                                     .onTapGesture { check.select(line: line, store: store) }
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityAddTraits(.isButton)
                                     .accessibilityIdentifier("ticket.line.\(o.lines.firstIndex(where: { $0.id == line.id }) ?? 0)")
                                     .id(line.id)
                             }
