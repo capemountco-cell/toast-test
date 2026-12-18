@@ -97,8 +97,11 @@ final class CheckoutFlowUITests: XCTestCase {
         tap("modifier.done")
 
         if !el("ticket.line.0").waitForExistence(timeout: 5) {
-            print("UI TREE AT FAILURE (after Done):\n\(app.debugDescription)")
-            XCTFail("Rung item missing from the check")
+            // The job log only carries failure messages, so put a compact picture of the screen in the message.
+            let ids = app.descendants(matching: .any).allElementsBoundByIndex
+                .map(\.identifier).filter { !$0.isEmpty && ($0.hasPrefix("ticket") || $0.hasPrefix("modifier") || $0.hasPrefix("group.") || $0.hasPrefix("item.") || $0.hasPrefix("qty")) }
+            let issue = el("modifier.issue").exists ? el("modifier.issue").label : "none"
+            XCTFail("Rung item missing from the check. done exists=\(el("modifier.done").exists) issue=\(issue) ids=\(Array(Set(ids)).sorted())")
         }
         snapshot("04-check")
         tap("ticket.pay")
