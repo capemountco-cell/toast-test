@@ -4,6 +4,7 @@ import POSCore
 
 /// Local-only time clock for training. Punches stay on this device (UserDefaults);
 /// each punch is also written to the audit log so managers can review it.
+@MainActor
 @Observable
 final class Timeclock {
     enum Status: String, Codable { case out, clockedIn, onBreak }
